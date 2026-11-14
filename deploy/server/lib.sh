@@ -335,8 +335,12 @@ check_node() {
 
 # npm ci + npm run build as the AutoDeploy user. The Wayfinder plugin of the build runs
 # "php artisan wayfinder:generate": $APP_HOME/bin/php makes "php" the right PHP version.
+# Wayfinder reads the routes, so a route cache of the previous version would leave new
+# routes out of the JavaScript (the pages using them break): it goes first. The
+# "optimize" after the migrations caches the routes again.
 build_frontend() {
     check_node
+    rm -f "$APP_DIR"/bootstrap/cache/routes-*.php
     as_app npm ci --no-audit --no-fund
     as_app npm run build
     [ -f "$APP_DIR/public/build/manifest.json" ] || die "npm run build finished without public/build/manifest.json"
