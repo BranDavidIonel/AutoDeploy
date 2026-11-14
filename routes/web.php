@@ -8,6 +8,7 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\Projects\BackupController;
 use App\Http\Controllers\Projects\BuildController;
+use App\Http\Controllers\Projects\CommandController;
 use App\Http\Controllers\Projects\EnvironmentController;
 use App\Http\Controllers\Projects\HookController;
 use App\Http\Controllers\Projects\ReleaseController;
@@ -65,6 +66,9 @@ Route::middleware('auth')->group(function () {
         Route::post('builds', [BuildController::class, 'store'])->name('builds.store');
         Route::get('builds/{build}/download', [BuildController::class, 'download'])->name('builds.download');
         Route::delete('builds/{build}', [BuildController::class, 'destroy'])->name('builds.destroy');
+
+        Route::get('commands', [CommandController::class, 'index'])->name('commands.index');
+        Route::post('commands', [CommandController::class, 'store'])->name('commands.store');
 
         Route::get('deploy-script', [HookController::class, 'index'])->name('hooks.index');
         Route::post('hooks', [HookController::class, 'store'])->name('hooks.store');

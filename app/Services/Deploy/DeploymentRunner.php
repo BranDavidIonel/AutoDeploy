@@ -137,6 +137,7 @@ class DeploymentRunner
             $step->key === 'maintenance_off' => $this->maintenanceOff(),
             $step->key === 'cleanup' => $this->cleanup(),
             $step->key === 'health' => $this->healthCheck(),
+            $step->key === 'command' => $this->exec($this->scripts->command((string) $step->script)),
             $step->isHook() => $this->exec($this->scripts->hook((string) $step->script)),
             default => throw new DeployException(__('Unknown step :key', ['key' => $step->key])),
         };
@@ -223,7 +224,8 @@ class DeploymentRunner
     {
         $kind = match ($this->deployment->type) {
             DeploymentType::Deploy => BackupKind::BeforeDeploy,
-            DeploymentType::Backup => BackupKind::Manual,
+            // Before commands: kept like a manual backup (not rotated away by the next deploys).
+            DeploymentType::Backup, DeploymentType::Command => BackupKind::Manual,
             default => BackupKind::BeforeRestore,
         };
 
@@ -232,7 +234,7 @@ class DeploymentRunner
 
         if ($saved === null) {
             // sqlite before its database file exists: there is nothing to keep (or to lose).
-            if ($kind === BackupKind::Manual) {
+            if ($this->deployment->type === DeploymentType::Backup) {
                 throw new DeployException(__('Nothing was backed up: the database file does not exist yet.'));
             }
 

@@ -113,8 +113,16 @@ export type DeploymentStep = {
     duration: number | null;
 };
 
-/** deploy / rollback change the code; backup / restore only the database (app/Enums/DeploymentType.php). */
-export type DeploymentType = 'deploy' | 'rollback' | 'backup' | 'restore';
+/**
+ * deploy / rollback change the code; backup / restore only the database; command runs
+ * commands in the live release (app/Enums/DeploymentType.php).
+ */
+export type DeploymentType =
+    | 'deploy'
+    | 'rollback'
+    | 'backup'
+    | 'restore'
+    | 'command';
 
 export type Deployment = {
     id: number;

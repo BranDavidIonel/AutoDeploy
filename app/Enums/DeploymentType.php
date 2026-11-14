@@ -13,6 +13,9 @@ enum DeploymentType: string
     /** Puts a database backup back (a safety backup of the current database is made first). */
     case Restore = 'restore';
 
+    /** Commands from the Commands tab, run in the live release (e.g. a seeder after a deploy). */
+    case Command = 'command';
+
     public function label(): string
     {
         return match ($this) {
@@ -20,6 +23,7 @@ enum DeploymentType: string
             self::Rollback => __('Rollback'),
             self::Backup => __('Database backup'),
             self::Restore => __('Database restore'),
+            self::Command => __('Commands'),
         };
     }
 

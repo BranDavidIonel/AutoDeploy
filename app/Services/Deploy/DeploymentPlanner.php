@@ -166,6 +166,31 @@ class DeploymentPlanner
         ], [...$this->restoreSteps(), ['maintenance_off', 'Bring the site back up']]);
     }
 
+    /**
+     * Commands from the Commands tab (e.g. a seeder after a deploy): they run in the live
+     * release as the site's user, after a database backup when $backupFirst.
+     */
+    public function command(Project $project, string $commands, bool $backupFirst = true, ?User $user = null): Deployment
+    {
+        $this->assertIdle($project);
+
+        if (! $project->active_release) {
+            throw new DeployException(__('Nothing is live yet: deploy the project first.'));
+        }
+
+        $commands = trim(str_replace("\r\n", "\n", $commands));
+        $first = trim((string) strtok($commands, "\n"));
+
+        $steps = $backupFirst ? [['db_backup', 'Back up the database']] : [];
+        $steps[] = ['command', 'Run commands', $commands];
+
+        return $this->queue($project, [
+            'user_id' => $user?->id,
+            'type' => DeploymentType::Command,
+            'note' => mb_strimwidth($first, 0, 150, '…'),
+        ], $steps);
+    }
+
     /** Runs a deployment again with the same options (same build source, build and branch). */
     public function redeploy(Deployment $deployment, ?User $user = null): Deployment
     {
@@ -285,10 +310,10 @@ class DeploymentPlanner
     }
 
     /**
-     * Creates a deployment of another type (backup, restore) with its steps and queues it.
+     * Creates a deployment of another type (backup, restore, commands) with its steps and queues it.
      *
      * @param  array<string, mixed>  $attributes
-     * @param  list<array{0: string, 1: string}>  $steps
+     * @param  list<array{0: string, 1: string, 2?: string}>  $steps
      */
     private function queue(Project $project, array $attributes, array $steps): Deployment
     {

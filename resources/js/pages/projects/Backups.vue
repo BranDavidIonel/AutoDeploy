@@ -580,6 +580,8 @@ export default defineComponent({
                     return this.$t('Rollback #:id', id);
                 case 'restore':
                     return this.$t('Restore #:id', id);
+                case 'command':
+                    return this.$t('Commands #:id', id);
                 default:
                     return this.$t('Backup #:id', id);
             }

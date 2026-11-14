@@ -157,6 +157,7 @@ import {
     LoaderCircle,
     Rocket,
     Server,
+    SquareTerminal,
     Terminal,
     Workflow,
     Zap,
@@ -249,6 +250,12 @@ export default defineComponent({
                     label: 'Builds',
                     href: projects.builds.index(id).url,
                     icon: markRaw(Boxes),
+                },
+                {
+                    key: 'commands',
+                    label: 'Commands',
+                    href: projects.commands.index(id).url,
+                    icon: markRaw(SquareTerminal),
                 },
                 {
                     key: 'hooks',

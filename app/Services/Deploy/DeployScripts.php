@@ -195,6 +195,40 @@ class DeployScripts
         ]);
     }
 
+    /**
+     * Commands from the Commands tab: they run in the live release (current), as the site's
+     * user when we are root (files they create belong to php-fpm, like the site's own),
+     * with the project's php and composer first on the PATH. Each command is printed before
+     * it runs, the first failing one stops the rest, and stdin is closed (no prompts).
+     */
+    public function command(string $script): string
+    {
+        $body = "trap 'printf \"\\033[2m$ %s\\033[0m\\n\" \"\$BASH_COMMAND\"' DEBUG\n"
+            .str_replace("\r\n", "\n", $script)."\n";
+
+        return implode("\n", [
+            'if [ ! -d "$CURRENT_PATH" ]; then echo "Nothing is live yet: $CURRENT_PATH does not exist."; exit 1; fi',
+            'cd "$CURRENT_PATH"',
+            'TMP="$(mktemp -d)"',
+            'trap \'rm -rf "$TMP"\' EXIT',
+            'mkdir -p "$TMP/bin"',
+            // "php" and "composer" in the commands are the ones of the project.
+            'if [ -n "$PHP" ]; then printf \'#!/bin/sh\nexec %s "$@"\n\' "$PHP" > "$TMP/bin/php"; fi',
+            'if [ -n "$COMPOSER_BIN" ]; then printf \'#!/bin/sh\nexec %s "$@"\n\' "$COMPOSER_BIN" > "$TMP/bin/composer"; fi',
+            "echo '".base64_encode($body)."' | base64 -d > \"\$TMP/commands.sh\"",
+            'chmod 755 "$TMP" "$TMP/bin" && chmod 755 "$TMP"/bin/* 2>/dev/null || true',
+            'chmod 644 "$TMP/commands.sh"',
+            'export PATH="$TMP/bin:$PATH"',
+            'if [ -n "$WEB_USER" ] && [ "$(id -u)" = "0" ] && id "$WEB_USER" >/dev/null 2>&1; then',
+            '  echo "Running in $(pwd -P) as $WEB_USER"',
+            '  runuser -u "$WEB_USER" -- env PATH="$PATH" bash -e "$TMP/commands.sh" < /dev/null',
+            'else',
+            '  echo "Running in $(pwd -P) as $(id -un)"',
+            '  bash -e "$TMP/commands.sh" < /dev/null',
+            'fi',
+        ]);
+    }
+
     public function serverBuild(): string
     {
         $project = $this->project;
